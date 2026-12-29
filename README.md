@@ -1,5 +1,7 @@
 # Pulse Island Open
 
+**[Try the live demo](https://andyno996.github.io/pulse-island-open/?lang=en)** · Explore fictional tasks in your browser. No download or sign-in required.
+
 [简体中文](README.zh-CN.md) · Local preview 0.2.0 · [MIT](LICENSE)
 
 See which Codex sessions are running, asking for input or waiting for you to read a result. A compact AppKit panel sits at the top of a Mac display. A companion web board adds search, favorites and filters. Both clients support English and Simplified Chinese.

@@ -1,5 +1,7 @@
 # Pulse Island Open
 
+**[在线体验看板](https://andyno996.github.io/pulse-island-open/?lang=zh)** · 打开即可操作，无需下载或登录。演示仅使用虚构任务。
+
 [English](README.md) · 本地预览 0.2.0 · [MIT 许可证](LICENSE)
 
 把执行中、等你处理和未读的 Codex 会话放到 Mac 屏幕顶部。网页看板提供搜索、星标、状态筛选和操作时间线。原生应用和网页都支持简体中文与英文。
