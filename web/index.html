@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="pulse" content="__LOCAL_KEY__">
+  <meta name="referrer" content="no-referrer">
+  <title>Pulse Island</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath stroke='%23057772' stroke-linecap='round' stroke-width='5' d='M4 22 9 10M12 27 20 5M23 22l5-12'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="board.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <button id="menu" class="ico" data-symbol="menu" data-label="menu"></button>
+    <div class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="5.5"><path d="M4 22 9 10M12 27 20 5M23 22l5-12"/></svg>Pulse Island</div>
+    <label class="searchbox">
+      <span data-symbol="search"></span>
+      <input id="query" type="search" autocomplete="off" spellcheck="false" maxlength="100">
+      <kbd>⌘ K</kbd>
+    </label>
+    <div class="toptools">
+      <button id="miniSearch" class="ico" data-symbol="search" data-label="search"></button>
+      <button id="sync"><span class="light"></span><span id="syncLabel"></span><time id="lastSync"></time><span id="syncIcon"></span></button>
+      <span class="divider"></span>
+      <button class="ico" id="privacy"></button>
+      <button class="lang" id="language"></button>
+    </div>
+  </header>
+  <button id="shade" tabindex="-1" data-label="close"></button>
+  <aside id="sidebar">
+    <div class="side-top"><span data-copy="workspace"></span><button class="ico" id="menuClose" data-symbol="close" data-label="close"></button></div>
+    <nav id="views"></nav>
+    <div class="side-label" data-copy="status"></div>
+    <nav id="statuses"></nav>
+    <div class="side-tail">
+      <button class="nav-item" id="about"><span data-symbol="info"></span><span data-copy="about"></span></button>
+      <button class="nav-item" id="demoMode"><span data-symbol="play"></span><span id="demoText"></span><span id="switch"></span></button>
+    </div>
+  </aside>
+  <main id="sheet">
+    <div class="heading">
+      <div><h1 id="pageTitle"></h1><p id="summary"></p></div>
+      <div class="controls">
+        <label id="rangeBox" class="date"><span data-symbol="calendar"></span><select id="dateRange"></select><span data-symbol="down"></span></label>
+        <div id="layoutSwitch">
+          <button class="ico" id="grid" data-symbol="grid" data-label="cards"></button>
+          <button class="ico" id="rows" data-symbol="rows" data-label="rows"></button>
+        </div>
+      </div>
+    </div>
+    <div id="notices" role="status" hidden></div>
+    <div class="bar">
+      <div id="tabs"></div>
+      <label id="sortBox" class="sort"><span data-symbol="sort"></span><select id="sort"></select><span data-symbol="down"></span></label>
+    </div>
+    <div id="layout">
+      <div id="lane"><div id="cards"></div><button class="secondary more" hidden id="more"></button></div>
+      <section class="timeline">
+        <div class="stream-head"><h2><span data-symbol="pulse"></span><span data-copy="recent"></span></h2><button id="expand" class="ico" data-label="activity" data-symbol="expand"></button></div>
+        <div id="feed"></div>
+      </section>
+    </div>
+  </main>
+  <dialog id="drawer" aria-labelledby="drawerTitle">
+    <div class="drawer-head"><span id="drawerHead"></span><button class="ico" data-label="close" data-symbol="close" id="close" autofocus></button></div>
+    <div id="details"></div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+  <noscript>Enable JavaScript to use Pulse Island. 请启用 JavaScript 查看任务看板。</noscript>
+</body>
+</html>

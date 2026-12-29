@@ -1,0 +1,19 @@
+# Generated files and runtime state
+.DS_Store
+__pycache__/
+*.py[cod]
+.venv/
+.swiftpm/
+.build/
+*.app/
+*.zip
+*.dSYM/
+dist/
+.env*
+*.db
+*.sqlite*
+*.log
+*.jsonl
+.codex/
+Pulse.iconset/
+
