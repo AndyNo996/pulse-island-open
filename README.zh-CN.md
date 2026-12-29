@@ -2,9 +2,13 @@
 
 **[在线体验看板](https://andyno996.github.io/pulse-island-open/?lang=zh)** · 打开即可操作，无需下载或登录。演示仅使用虚构任务。
 
-[English](README.md) · 本地预览 0.2.0 · [MIT 许可证](LICENSE)
+[English](README.md) · v0.3.0 · [MIT 许可证](LICENSE)
 
 把执行中、等你处理和未读的 Codex 会话放到 Mac 屏幕顶部。网页看板提供搜索、星标、状态筛选和操作时间线。原生应用和网页都支持简体中文与英文。
+
+**[下载 Mac 通用版](https://github.com/AndyNo996/pulse-island-open/releases/download/v0.3.0/Pulse-Island-Open-macOS.zip)** · Intel 和 Apple 芯片共用一个安装包。无刘海的 MacBook Air 也能用。
+
+![模拟无刘海 MacBook Air 上的迷你状态、任务速览和详情](docs/air-zh.png)
 
 ![同一对话中的一条手动未读结果和两项定时任务](docs/zh.png)
 
@@ -18,13 +22,23 @@
 
 ## Mac 灵动岛
 
-下载应用压缩包后请先解压。双击 **Offline Demo.command** 使用虚构数据。**Open Preview.command** 会读取本机真实会话，在菜单栏下方显示面板。直接打开应用会在屏幕顶部显示实时数据。升级前请退出旧的开源版应用和单独运行的开源版网页服务。
+解压后打开 **Pulse Island Open.app**，浮岛会自动选择位置。无刘海笔记本的浮岛居中悬在菜单栏下方，菜单仍可点击。有刘海时，计数显示在摄像头两侧。右键打开设置。升级前请退出旧的开源版应用及其单独运行的网页服务。
 
-需要 macOS 14 或更新版本。编译需要 Xcode 命令行工具。连接本机数据需要 Python 3.9 或更新版本，无需安装第三方包。构建脚本按当前 Mac 的芯片架构编译，应用采用本机临时签名，未经 Apple 公证。
+| 运行环境 | 要求 |
+| --- | --- |
+| Intel Mac | 64 位 x86_64，构建目标为 macOS Catalina 10.15 起 |
+| Apple 芯片 Mac | arm64，构建目标为 macOS Big Sur 11 起 |
+| 离线体验 | 双击 **Offline Demo.command**，使用虚构任务，无需安装 Python 或 Codex |
+| 本机任务 | Python 3.9+ 和兼容的本机 Codex 记录。**Open Preview.command** 可将实时面板临时放在菜单栏下方 |
+| 登录时启动 | 需要 macOS 13 或更新版本，默认关闭 |
+
+兼容范围指 Pulse。Codex 客户端能否安装、打开对话及生成未读回执取决于该客户端和本机记录。已在 Apple 芯片上运行原生和 Rosetta 下的 Intel 版本，使用模拟屏幕验证无刘海布局。未在实体 Intel Mac 或旧系统上实测。
+
+应用使用临时签名，未经 Apple 公证，macOS 可能会拦截。也可以使用支持两种架构的新版 Xcode 命令行工具自行构建。
 
 ```sh
 ./build-mac.sh
-open "dist/Pulse Island Open.app" --args --demo --preview
+open "dist/Pulse Island Open.app" --args --demo
 ```
 
 演示模式只用内存设置，不连 Codex，不启动网页服务，不注册登录项。要切换模式，先从设置退出。双击应用可读取本机记录。只带 `--preview` 启动时，窗口位于菜单栏下方，适合与其他顶部窗口对照。
@@ -34,7 +48,7 @@ open "dist/Pulse Island Open.app" --args --demo --preview
 - 选择「未读」时，已完成的结果优先，组内按最近更新排序。跨日未读、执行中和等你处理的任务也会保留。
 - 点开 Pulse 详情不会消除未读。点「打开 Codex」会请求系统打开原会话。是否已读由 Codex 记录，看板下次轮询时更新。
 - 右键设置语言、悬停开关、停留时间、展开层级、显示位置、隐藏标题与动态、详情打开方式和登录启动。登录启动默认不注册，主动开启后可能需要系统批准。
-- 合盖时默认使用外接主屏，开盖优先使用刘海屏。想让两个屏幕都有独立的面板，选「所有屏幕」。
+- 开盖时默认优先内置屏，合盖时自动切到外接主屏。想让两个屏幕都有独立的面板，选「所有屏幕」。
 
 ## 网页看板
 

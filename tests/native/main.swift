@@ -28,7 +28,9 @@ c.openURL = { _ in
     opened = true
     return false
 }
-func snap(_ name: String) {
+func snap(_ name: String, on c: IslandController = c) {
+    let anchor = c.anchor
+    let state = c.state
     let view = c.view
     let rect = view.bounds
     let rep = NSBitmapImageRep(
@@ -48,7 +50,7 @@ func snap(_ name: String) {
         }
     }
 }
-func click(_ action: Action) {
+func click(_ action: Action, on c: IslandController = c) {
     guard let zone = c.view.zones.first(where: { $0.action == action }) else { fatalError("missing control") }
     let point = c.view.convert(CGPoint(x: zone.rect.midX, y: zone.rect.midY), to: nil)
     func event(_ kind: NSEvent.EventType) -> NSEvent {
@@ -190,4 +192,8 @@ check(invalid.detailID(for: .codex) == nil && !state.schedule(invalid).contains(
 c.retire()
 print("OK offline API + UI checks")
 
-for lang: Language in [.en, .zh] { try overview(anchor, in: root, language: lang) }
+let air = checkUncutScreens(notched: anchor, external: external)
+for lang: Language in [.en, .zh] {
+    try overview(anchor, in: root, language: lang)
+    try overview(air, in: root, language: lang)
+}

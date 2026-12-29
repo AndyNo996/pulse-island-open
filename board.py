@@ -6,7 +6,6 @@ Neither opening Pulse nor reading its API writes to the Codex database.
 from __future__ import annotations
 
 from contextlib import closing
-from datetime import datetime
 import json
 import os
 from pathlib import Path
@@ -121,7 +120,7 @@ def _index(home, wanted=None):
                 if not _UUID.fullmatch(key) or (wanted is not None and key not in wanted):
                     continue
                 name = _safe_name(item.get("thread_name"))
-                ts = int(datetime.fromisoformat(item["updated_at"].replace("Z", "+00:00")).timestamp())
+                ts = signals.timestamp_seconds(item["updated_at"])
                 if name and ts >= latest.get(key, {}).get("updated", 0):
                     latest[key] = dict(title=name, updated=ts, path=None, unread=None, published=False)
             except (ValueError, TypeError, AttributeError, KeyError, OSError, OverflowError, RecursionError):

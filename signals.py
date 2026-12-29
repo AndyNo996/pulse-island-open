@@ -127,6 +127,12 @@ def _open(root, parts, expected):
             yield file
 
 
+def timestamp_seconds(value):
+    # Python 3.9 accepts only three or six fractional digits. Pulse tracks seconds.
+    stamp = re.sub(r"(?<=:\d\d)\.\d{1,9}(?=Z$|[+-]\d\d:\d\d$|$)", "", value)
+    return int(datetime.fromisoformat(stamp.replace("Z", "+00:00")).timestamp())
+
+
 def _event(head, owner, boundaries_only=False):
     """Return internal metadata only. All display labels are constants."""
     match = _HEADER.match(head)
@@ -158,7 +164,7 @@ def _event(head, owner, boundaries_only=False):
     if (thread and thread[1] != owner) or _CHILD.search(fields):
         return None
     try:
-        ts = int(datetime.fromisoformat(timestamp.decode().replace("Z", "+00:00")).timestamp())
+        ts = timestamp_seconds(timestamp.decode())
     except (ValueError, OverflowError, OSError):
         return None
     turn = _TURN.search(fields)

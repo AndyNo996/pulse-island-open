@@ -129,7 +129,7 @@ extension BoardState {
     var openTitle: String {
         prefs.destination == .codex ? tr("Open Codex", "打开 Codex") : tr("Web details", "网页详情")
     }
-    var displayNames: [String] { [tr("Notch", "刘海优先"), tr("Main", "主屏"), tr("External", "外接优先"), tr("All", "所有屏幕")] }
+    var displayNames: [String] { [tr("Built-in", "内置优先"), tr("Main", "主屏"), tr("External", "外接优先"), tr("All", "所有屏幕")] }
     var languageNames: [String] { [tr("System", "跟随系统"), "简体中文", "English"] }
     private func accessibleTask(_ task: PulseTask) -> [String] {
         var parts = [source(task), status(task), title(task), subtitle(task)].compactMap { $0 }
@@ -157,6 +157,7 @@ extension BoardState {
     var loginLabel: String { tr("Start at login", "登录时启动") }
     var loginNote: String {
         if prefs.demo { return tr("Disabled in demo", "演示模式下不可用") }
+        if !prefs.loginAvailable { return tr("Requires macOS 13 or later", "需要 macOS 13 或更高版本") }
         if prefs.loginError { return tr("Check Login Items in System Settings", "请检查系统设置中的登录项") }
         if prefs.loginNeedsApproval { return tr("Approve in System Settings", "请在系统设置中批准") }
         return ""

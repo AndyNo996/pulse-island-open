@@ -157,11 +157,18 @@ final class IslandView: NSView {
     func symbol(
         _ name: String, _ r: CGRect, _ size: CGFloat = 13, _ color: NSColor = Ink.dim, _ weight: NSFont.Weight = .medium
     ) {
+        guard #available(macOS 12.0, *), !CommandLine.arguments.contains("--classic-icons") else {
+            LegacyIcons.draw(name, in: r, size: size, color: color)
+            return
+        }
         let config = NSImage.SymbolConfiguration(pointSize: size, weight: weight).applying(
             .init(paletteColors: [color]))
         guard
             let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(config)
-        else { return }
+        else {
+            LegacyIcons.draw(name, in: r, size: size, color: color)
+            return
+        }
         let d = image.size
         let target = CGRect(
             x: round(r.midX - d.width / 2), y: round(r.midY - d.height / 2), width: d.width, height: d.height)
@@ -525,8 +532,9 @@ final class IslandView: NSView {
         rule(header + 251, 31)
         toggle(state.privacyLabel, .privacy, prefs.privacy, y: header + 259)
         toggle(
-            state.loginLabel, .login, prefs.loginEnabled, y: header + 298, note: state.loginNote, disabled: prefs.demo)
-        let position = anchor.hasCutout ? tr("Around the notch", "摄像头两侧") : tr("Top center", "屏幕顶部中央")
+            state.loginLabel, .login, prefs.loginEnabled, y: header + 298, note: state.loginNote, disabled: !prefs.loginAvailable)
+        let position = anchor.hasCutout ? tr("Around the notch", "摄像头两侧") :
+            (anchor.topInset > 0 ? tr("Below menu bar", "菜单栏下方") : tr("Top center", "屏幕顶部中央"))
         let whereText = state.linkFailed ? state.statusMessage : anchor.name + "  ·  " + position
         symbol(
             anchor.builtin ? "laptopcomputer" : "display", CGRect(x: 28, y: h - 95, width: 20, height: 33), 12, Ink.dim)

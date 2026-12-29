@@ -16,17 +16,23 @@ struct Anchor: Equatable {
     var header: CGFloat { max(45, safe + 9) }
     init(
         screen: CGRect, safe: CGFloat, left: CGRect?, right: CGRect?, bar: CGFloat, name: String,
-        id: CGDirectDisplayID = 0, builtin: Bool = false
+        id: CGDirectDisplayID = 0, builtin: Bool = false, preview: Bool = false
     ) {
         self.id = id
         self.builtin = builtin
         self.screen = screen
-        self.safe = safe
+        self.safe = preview ? 0 : safe
         self.bar = bar
         self.name = name
         center = screen.midX
         cutout = 0
-        if safe > 0 {
+        if preview {
+            topInset = max(32, safe, bar) + 10
+        } else if builtin && !hasCutout {
+            // Keep the full menu bar clickable on a small built-in display.
+            // Reserve space even when auto-hide or full screen reports no bar.
+            topInset = max(28, bar) + 4
+        } else if hasCutout {
             if let l = left, let r = right, l.width + r.width < screen.width, l.width + r.width > screen.width / 2 {
                 // Use widths only, also valid for an offset screen in a scaled desktop.
                 cutout = screen.width - l.width - r.width
@@ -44,11 +50,19 @@ struct Anchor: Equatable {
                 screen.frame.width > 0, !list.contains(where: { $0.screen == screen.frame })
             else { continue }
             let id = n.uint32Value
-            var a = Anchor(
-                screen: screen.frame, safe: preview ? 0 : screen.safeAreaInsets.top, left: screen.auxiliaryTopLeftArea,
-                right: screen.auxiliaryTopRightArea, bar: screen.frame.maxY - screen.visibleFrame.maxY,
-                name: screen.localizedName, id: id, builtin: CGDisplayIsBuiltin(id) != 0)
-            if preview { a.topInset = max(32, screen.safeAreaInsets.top, a.bar) + 10 }
+            // Older versions of AppKit expose neither a safe area nor the
+            // two menu bar rectangles. Use the same path as an uncut display.
+            var safe: CGFloat = 0
+            var left, right: CGRect?
+            if #available(macOS 12.0, *) {
+                safe = screen.safeAreaInsets.top
+                left = screen.auxiliaryTopLeftArea
+                right = screen.auxiliaryTopRightArea
+            }
+            let a = Anchor(
+                screen: screen.frame, safe: safe, left: left, right: right,
+                bar: screen.frame.maxY - screen.visibleFrame.maxY,
+                name: screen.localizedName, id: id, builtin: CGDisplayIsBuiltin(id) != 0, preview: preview)
             list.append(a)
         }
         return list
@@ -57,10 +71,9 @@ struct Anchor: Equatable {
         guard let primary = screens.first else { return [] }
         switch mode {
         case .notch:
-            return [
-                screens.first(where: { $0.builtin && $0.hasCutout }) ?? screens.first(where: { $0.hasCutout })
-                    ?? primary
-            ]
+            // Preserve the stored preference from notched Macs. The same
+            // setting now also follows the built-in display on older models.
+            return [screens.first(where: { $0.builtin }) ?? primary]
         case .primary: return [primary]
         case .external: return [screens.first(where: { !$0.builtin }) ?? primary]
         case .all: return screens

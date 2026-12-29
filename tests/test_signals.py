@@ -63,6 +63,15 @@ class SignalTests(unittest.TestCase):
     def get(self):
         return self.collect()[KEY]
 
+    def test_subsecond_precision(self):
+        for places in range(1, 10):
+            with self.subTest(places=places):
+                stamp = "2025-01-01T01:00:00." + "1" * places
+                self.assertEqual(signals.timestamp_seconds(stamp + "+01:00"), 1735689600)
+                self.assertEqual(signals.timestamp_seconds(stamp + "Z"), 1735693200)
+        with self.assertRaises(ValueError):
+            signals.timestamp_seconds("2025-01-01T01:00:00.invalidZ")
+
     def test_enums_and_counts(self):
         self.write(
             event("task_started", ts=NOW-180)

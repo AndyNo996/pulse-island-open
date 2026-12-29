@@ -65,14 +65,13 @@ final class PulseFeed {
     var privacy = false {
         didSet {
             guard oldValue != privacy, timer != nil else { return }
-            poll?.cancel()
-            poll = nil
+            cancelPoll()
             refresh()
         }
     }
     var tasksURL: URL {
         let endpoint = localBoard.appendingPathComponent("api/tasks")
-        return privacy ? endpoint.appending(queryItems: [URLQueryItem(name: "privacy", value: "1")]) : endpoint
+        return privacy ? URL(string: "?privacy=1", relativeTo: endpoint)!.absoluteURL : endpoint
     }
     private let base = localBoard
     private let session: URLSession = {
@@ -86,7 +85,7 @@ final class PulseFeed {
         return URLSession(configuration: c, delegate: LoopbackOnly(), delegateQueue: nil)
     }()
     private var timer: Timer?
-    private var poll: Task<Void, Never>?
+    private var poll: URLSessionDataTask?
     private var child: Process?
     private var nextLaunch = Date.distantPast
     private var token: String?
@@ -105,74 +104,101 @@ final class PulseFeed {
     func stop() {
         timer?.invalidate()
         timer = nil
-        poll?.cancel()
-        poll = nil
+        cancelPoll()
         token = nil
         if let owned = child, owned.isRunning { owned.terminate() }
         child = nil
         nextLaunch = .distantPast
     }
 
-    func refresh() {
-        guard poll == nil else { return }
-        poll = Task { @MainActor [weak self] in
-            guard let self, !Task.isCancelled else { return }
-            defer { if !Task.isCancelled { self.poll = nil } }
-            do {
-                let snapshot: PulseSnapshot
-                do {
-                    snapshot = try await self.readSnapshot()
-                } catch let error as URLError where error.code == .cannotConnectToHost {
-                    try Task.checkCancellation()
-                    self.token = nil
-                    try self.launchIfNeeded()
-                    try await Task.sleep(nanoseconds: 650_000_000)
-                    snapshot = try await self.readSnapshot()
-                }
-                try Task.checkCancellation()
-                self.onUpdate?(snapshot)
-            } catch {
-                guard !Task.isCancelled else { return }
-                self.token = nil
-                let warning = (error as? URLError)?.code == .fileDoesNotExist ? "runtime" : "offline"
-                self.onUpdate?(PulseSnapshot(now: 0, readSupported: false, tasks: [], warning: warning))
-            }
-        }
+    // A completion-based URLSession works on Catalina without the Swift
+    // concurrency runtime. Ignore any older request when privacy changes.
+    private var generation: UInt64 = 0
+    private func cancelPoll() {
+        generation &+= 1
+        poll?.cancel()
+        poll = nil
     }
 
-    @MainActor
-    private func readSnapshot() async throws -> PulseSnapshot {
-        for _ in 0..<2 {
-            if token == nil {
-                let (page, response) = try await session.data(from: base)
-                try Task.checkCancellation()
-                let html = String(decoding: page, as: UTF8.self)
-                guard (response as? HTTPURLResponse)?.statusCode == 200,
-                    let prefix = html.range(of: #"<meta name="pulse" content=""#),
-                    let end = html[prefix.upperBound...].firstIndex(of: "\"")
-                else {
-                    throw URLError(.badServerResponse)
-                }
-                let value = String(html[prefix.upperBound..<end])
-                guard value.range(of: "^[a-zA-Z0-9_-]{32}$", options: .regularExpression) != nil else {
-                    throw URLError(.badServerResponse)
-                }
-                token = value
-            }
-            var request = URLRequest(url: tasksURL)
-            request.setValue(token, forHTTPHeaderField: "X-Pulse")
-            let (data, response) = try await session.data(for: request)
-            try Task.checkCancellation()
-            let code = (response as? HTTPURLResponse)?.statusCode
-            if code == 403 {
-                token = nil
-                continue
-            }  // Server restarted.
-            guard code == 200 else { throw URLError(.badServerResponse) }
-            return try JSONDecoder().decode(PulseSnapshot.self, from: data)
-        }
-        throw URLError(.badServerResponse)
+    func refresh() {
+        guard timer != nil, poll == nil else { return }
+        generation &+= 1
+        request(canRenew: true, canLaunch: true)
     }
+
+    private enum Response {
+        case token(String)
+        case renew
+        case tasks(PulseSnapshot)
+    }
+
+    private static func parse(_ data: Data?, _ response: URLResponse?, gettingToken: Bool) throws -> Response {
+        let code = (response as? HTTPURLResponse)?.statusCode
+        if code == 403 && !gettingToken { return .renew }
+        guard code == 200, let data else { throw URLError(.badServerResponse) }
+        if !gettingToken {
+            return .tasks(try JSONDecoder().decode(PulseSnapshot.self, from: data))
+        }
+        let html = String(decoding: data, as: UTF8.self)
+        guard let prefix = html.range(of: #"<meta name="pulse" content=""#),
+              let end = html[prefix.upperBound...].firstIndex(of: "\"")
+        else { throw URLError(.badServerResponse) }
+        let value = String(html[prefix.upperBound..<end])
+        guard value.range(of: "^[a-zA-Z0-9_-]{32}$", options: .regularExpression) != nil else {
+            throw URLError(.badServerResponse)
+        }
+        return .token(value)
+    }
+
+    private func request(canRenew: Bool, canLaunch: Bool) {
+        let current = generation
+        let gettingToken = token == nil
+        var req = URLRequest(url: gettingToken ? base : tasksURL)
+        if let token { req.setValue(token, forHTTPHeaderField: "X-Pulse") }
+        let task = session.dataTask(with: req) { [weak self] data, response, error in
+            let result = Result<Response, Error> {
+                if let error { throw error }
+                return try PulseFeed.parse(data, response, gettingToken: gettingToken)
+            }
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.generation == current, self.timer != nil else { return }
+                self.poll = nil
+                do {
+                    switch try result.get() {
+                    case let .tasks(data):
+                        self.onUpdate?(data)
+                    case let .token(value):
+                        self.token = value
+                        self.request(canRenew: canRenew, canLaunch: canLaunch)
+                    case .renew:
+                        guard canRenew else { throw URLError(.badServerResponse) }
+                        self.token = nil
+                        self.request(canRenew: false, canLaunch: canLaunch)
+                    }
+                } catch {
+                    self.token = nil
+                    if canLaunch && (error as? URLError)?.code == .cannotConnectToHost {
+                        do { try self.launchIfNeeded() }
+                        catch { self.disconnected(error); return }
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.65) { [weak self] in
+                            guard let self, self.generation == current, self.timer != nil else { return }
+                            self.request(canRenew: true, canLaunch: false)
+                        }
+                    } else {
+                        self.disconnected(error)
+                    }
+                }
+            }
+        }
+        poll = task
+        task.resume()
+    }
+
+    private func disconnected(_ error: Error) {
+        let warning = (error as? URLError)?.code == .fileDoesNotExist ? "runtime" : "offline"
+        onUpdate?(PulseSnapshot(now: 0, readSupported: false, tasks: [], warning: warning))
+    }
+
 
     private func launchIfNeeded() throws {
         guard child?.isRunning != true, Date() >= nextLaunch else { return }

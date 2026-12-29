@@ -476,6 +476,30 @@ $('grid').onclick=$('rows').onclick=ev=>{mode=ev.currentTarget.id;save('mode',mo
 $('expand').onclick=()=>{group='activity';resetScroll()};
 $('more').onclick=()=>{cap+=24;draw()};
 $('about').onclick=()=>{closeSidebar();show('info')};
+// Safari before 15.4 has no native <dialog>. Keep the fallback local to this drawer.
+const drawer=$('drawer');
+if(typeof drawer.showModal!=='function'){
+  drawer.setAttribute('role','dialog');
+  drawer.setAttribute('aria-modal','true');
+  Object.defineProperty(drawer,'open',{get:()=>drawer.hasAttribute('open')});
+  drawer.showModal=()=>{
+    drawer.setAttribute('open','');
+    document.body.classList.add('drawer-fallback');
+    $('close').focus();
+  };
+  drawer.close=()=>{
+    drawer.removeAttribute('open');
+    document.body.classList.remove('drawer-fallback');
+    drawer.onclose();
+  };
+  $('shade').onclick=()=>drawer.open?drawer.close():closeSidebar();
+  document.addEventListener('focusin',e=>{
+    if(drawer.open&&!drawer.contains(e.target))$('close').focus();
+  });
+  document.addEventListener('keydown',e=>{
+    if(drawer.open&&e.key==='Escape'){e.preventDefault();drawer.close()}
+  },true);
+}
 $('close').onclick=()=>$('drawer').close();
 $('drawer').onclose=()=>{
   drawerKey=null;

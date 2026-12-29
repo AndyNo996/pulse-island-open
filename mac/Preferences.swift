@@ -47,8 +47,13 @@ final class Preferences {
         delay = min(2, max(0, defaults?.object(forKey: "delayChoice") as? Int ?? 1))
     }
 
+    var loginAvailable: Bool {
+        if #available(macOS 13.0, *) { return !demo }
+        return false
+    }
+
     func checkLogin() {
-        guard !demo else { return }
+        guard !demo, #available(macOS 13.0, *) else { return }
         let status = SMAppService.mainApp.status
         loginEnabled = status == .enabled
         loginNeedsApproval = status == .requiresApproval
@@ -56,7 +61,7 @@ final class Preferences {
 
     // Registration is never attempted at launch, only by pressing the switch.
     func toggleLogin() {
-        guard !demo else { return }
+        guard !demo, #available(macOS 13.0, *) else { return }
         checkLogin()
         loginError = false
         do {

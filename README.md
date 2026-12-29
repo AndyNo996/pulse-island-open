@@ -2,9 +2,13 @@
 
 **[Try the live demo](https://andyno996.github.io/pulse-island-open/?lang=en)** · Explore fictional tasks in your browser. No download or sign-in required.
 
-[简体中文](README.zh-CN.md) · Local preview 0.2.0 · [MIT](LICENSE)
+[简体中文](README.zh-CN.md) · v0.3.0 · [MIT](LICENSE)
 
 See which Codex sessions are running, asking for input or waiting for you to read a result. A compact AppKit panel sits at the top of a Mac display. A companion web board adds search, favorites and filters. Both clients support English and Simplified Chinese.
+
+**[Download for Mac](https://github.com/AndyNo996/pulse-island-open/releases/download/v0.3.0/Pulse-Island-Open-macOS.zip)** · One app for Intel and Apple silicon, including MacBook Air models without a notch.
+
+![Simulated MacBook Air without a notch showing the compact pill, unread results and details](docs/air-en.png)
 
 ![One unread manual result and two schedules in a single conversation](docs/en.png)
 
@@ -18,13 +22,23 @@ For a portable HTML demo, run `python3 tools/make_preview.py` and open `dist/pre
 
 ## Run on macOS
 
-If you downloaded the app archive, extract it first. Use **Offline Demo.command** for fictional data. **Open Preview.command** shows your own local sessions below the menu bar. Opening the app directly uses live data at the top of the screen. Quit an earlier copy of the open edition and its standalone web server before switching versions.
+Extract the archive and open **Pulse Island Open.app**. On a laptop without a notch, the pill floats just below the menu bar so the menus remain clickable. On a notched display, the counters flank the camera. Right-click the panel for settings. Quit any previous open edition and its standalone web service before upgrading.
 
-Use macOS 14 or later, Xcode command line tools for building and Python 3.9+ for live data. There are no pip or npm dependencies for the app. The build targets the current Mac architecture and uses an ad hoc signature for local testing.
+| Environment | Requirement |
+| --- | --- |
+| Intel Mac | 64-bit x86_64, built for macOS Catalina 10.15 or later |
+| Apple silicon | arm64, built for macOS Big Sur 11 or later |
+| Offline preview | Double-click **Offline Demo.command** for fictional tasks. No Python or Codex required |
+| Live tasks | Python 3.9+ and compatible local Codex records. **Open Preview.command** temporarily places the live panel below the menu bar |
+| Start at login | macOS 13 or later, off by default |
+
+These targets apply to Pulse. Installing a Codex client, opening a conversation and receiving read receipts depend on that client and its local data. Both slices ran on Apple silicon, with Rosetta for Intel. The display tests simulate a notch-free laptop. Physical Intel hardware and older macOS releases have not been tested.
+
+The app is ad hoc signed and has no Apple notarization. macOS may block it. To build locally, use recent Xcode command line tools that target both architectures.
 
 ```sh
 ./build-mac.sh
-open "dist/Pulse Island Open.app" --args --demo --preview
+open "dist/Pulse Island Open.app" --args --demo
 ```
 
 The demo uses in-memory preferences. It won't contact Codex, register a login item or start the web service. Quit the demo from Settings before switching modes. Open the app normally to monitor local sessions. Add `--preview` to place the panel below the menu bar instead of at the notch.
@@ -33,7 +47,7 @@ The demo uses in-memory preferences. It won't contact Codex, register a login it
 - Blue dots show unread receipts. A thread can be running and still have an unread result. The counters overlap.
 - Opening details in Pulse leaves the receipt alone. **Open Codex** passes the thread link to the OS. A web fallback is available.
 - Right-click for language, hover delay and level, title hiding, destination, display placement and optional launch at login. Login changes require a user click and may need macOS approval.
-- Use **All displays** for one panel per extended desktop. The default prefers a notched screen and follows the primary display when the laptop lid closes.
+- Use **All displays** for one panel per extended desktop. The default prefers the built-in screen and follows the primary display when the laptop lid closes.
 
 ## Web board
 
